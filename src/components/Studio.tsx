@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import type { Track } from "../data/music"
 import { supabase } from "../lib/supabase"
 import CreatorAnalytics from "./CreatorAnalytics"
+import AIProducerHub from "./AIProducerHub"
 import "./Studio.css"
 
 type Note = { pitch: number; step: number; velocity: number }
 type Lane = { id: string; name: string; kind: "drum" | "synth"; sound: "kick" | "snare" | "hat" | "bass" | "lead"; steps: boolean[]; notes: Note[]; muted: boolean; volume: number }
 type SavedProject = { id: string; title: string; tempo: number; project_data: { lanes?: Lane[] } }
-type StudioPage = "overview" | "beat" | "piano" | "arrangement" | "projects" | "royal" | "voice" | "analytics" | "library"
+type StudioPage = "overview" | "producer" | "beat" | "piano" | "arrangement" | "projects" | "royal" | "voice" | "analytics" | "library"
 const lane = (name: string, sound: Lane["sound"], kind: Lane["kind"], active: number[] = []): Lane => ({
   id: sound + "-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), name, kind, sound,
   steps: Array.from({length:16}, (_,i) => active.includes(i)),
@@ -88,7 +89,7 @@ export default function Studio({tracks,onPlayTrack}:{tracks:Track[];onPlayTrack:
     <section className="studio-project-bar"><input aria-label="Project name" value={title} onChange={e=>setTitle(e.target.value)} maxLength={100}/><label>BPM <input type="number" min={40} max={240} value={tempo} onChange={e=>setTempo(Math.max(40,Math.min(240,Number(e.target.value)||110)))}/></label><button onClick={()=>playing?stop():start()}>{playing?"Ⅱ Stop":"▶ Play"}</button><button onClick={exportProject}>Export project</button><span className="studio-save-state">{saveStatus}</span></section>
     <nav className="studio-page-nav" aria-label="Studio workspace">
       {([
-        ["overview","Overview","⌂"],["beat","Beat maker","▦"],["piano","Piano roll","▤"],["arrangement","Arrangement","▥"],
+        ["overview","Overview","⌂"],["producer","AI Producer","✦"],["beat","Beat maker","▦"],["piano","Piano roll","▤"],["arrangement","Arrangement","▥"],
         ["projects","Projects","▣"],["royal","Royal AI","✦"],["voice","Voice","◖"],["analytics","Analytics","↗"],["library","Sound library","♫"],
       ] as const).map(([page,label,icon]) => (
         <button type="button" key={page} className={studioPage===page?"active":""} onClick={()=>setStudioPage(page)}>
@@ -101,6 +102,7 @@ export default function Studio({tracks,onPlayTrack}:{tracks:Track[];onPlayTrack:
         <div className="studio-overview-intro"><span className="hero-tag">YOUR WORKSPACE</span><h2>What are we making today?</h2><p>Choose a focused workspace. Your current project, tracks and saved work stay available as you move between pages.</p></div>
         <div className="studio-workspace-grid">
           {([
+            ["producer","✦","AI Producer","Manage music-generation providers and production engines."],
             ["beat","🥁","Beat maker","Build drum patterns and play pads."],
             ["piano","🎹","Piano roll","Write basslines and melodies."],
             ["arrangement","🎚","Arrangement","Review and expand your track structure."],
@@ -117,6 +119,7 @@ export default function Studio({tracks,onPlayTrack}:{tracks:Track[];onPlayTrack:
         </div>
       </section>
     )}
+    {studioPage === "producer" && <AIProducerHub/>}
     {studioPage === "beat" && (<section className="studio-panel studio-sequencer"><div className="studio-section-heading"><div><h2>Step sequencer</h2><p>Tap a step to switch it on or off.</p></div><span className="studio-step-count">STEP {step<0?"—":step+1}/16</span></div>
       <div className="studio-lanes">{lanes.map(item=><div className="studio-lane" key={item.id}><button className={"studio-lane-name "+(selected===item.id?"selected":"")} onClick={()=>setSelected(item.id)}>{item.name}<small>{item.kind}</small></button>
         {item.kind==="drum"?<div className="studio-steps">{item.steps.map((on,i)=><button aria-label={item.name+" step "+(i+1)} key={i} className={"studio-step "+(on?"on ":"")+(step===i?"current ":"")+(i%4===0?"beat":"")} onClick={()=>update(item.id,l=>({...l,steps:l.steps.map((v,j)=>j===i?!v:v)}))}/>)}</div>:<button className="studio-piano-lane" onClick={()=>setSelected(item.id)}>{item.notes.length} notes · open piano roll</button>}

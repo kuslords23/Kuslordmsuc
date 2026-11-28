@@ -5,12 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "prebuild": "node scripts/verify-royal-companion.mjs && node scripts/verify-music-mega-001.mjs",
+    "prebuild": "node scripts/verify-royal-companion.mjs && node scripts/verify-music-mega-001.mjs && node scripts/verify-studio-providers.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "integrate": "node scripts/unzip-integrate.cjs",
     "verify:music": "node scripts/verify-music-mega-001.mjs",
     "verify:royal-companion": "node scripts/verify-royal-companion.mjs",
+    "verify:studio-providers": "node scripts/verify-studio-providers.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
