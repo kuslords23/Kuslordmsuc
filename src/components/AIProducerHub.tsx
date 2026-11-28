@@ -1,72 +1,15 @@
-import { useEffect, useState } from "react"
-
-type Provider = {
-  id: string
-  name: string
-  category: "music_generation" | "voice_audio"
-  integration: "bridge_required" | "adapter_pending" | "voice_ready"
-  configured: boolean
-  usableNow: boolean
-  capabilities: string[]
-  note: string
-}
-type Registry = { ok: boolean; generatedAt: string; providers: Provider[] }
-
-const statusLabel = (provider: Provider) => {
-  if (provider.usableNow) return "Available now"
-  if (provider.integration === "bridge_required") return "KUS AI connection required"
-  if (provider.configured) return "Key detected · adapter pending"
-  return "Not connected"
-}
-
-export default function AIProducerHub() {
-  const [registry, setRegistry] = useState<Registry | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState("")
-
-  useEffect(() => {
-    let active = true
-    fetch("/api/studio/providers", { headers: { Accept: "application/json" } })
-      .then(async response => {
-        const body = await response.json().catch(() => ({}))
-        if (!response.ok || !body.ok) throw new Error(body.error || "Provider status could not be loaded.")
-        return body as Registry
-      })
-      .then(data => { if (active) setRegistry(data) })
-      .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Provider status unavailable.") })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [])
-
-  const musicProviders = registry?.providers.filter(provider => provider.category === "music_generation") || []
-  const audioProviders = registry?.providers.filter(provider => provider.category === "voice_audio") || []
-
-  return <section className="studio-panel studio-ai-producer">
-    <div className="studio-section-heading">
-      <div><span className="hero-tag">MULTI-PROVIDER ENGINE</span><h2>AI Producer · Provider control</h2><p>One production workspace, multiple authorised generation engines.</p></div>
-      <span className="studio-provider-count">{registry ? musicProviders.length + audioProviders.length + " providers" : "Live status"}</span>
-    </div>
-    <div className="studio-ai-notice"><strong>One project. Different engines.</strong><span>Royal will eventually route each production task to a compatible connected provider. This panel reports verified configuration separately from features that are actually usable.</span></div>
-    {loading && <p className="studio-empty">Checking provider configuration…</p>}
-    {error && <p className="studio-error" role="alert">{error}</p>}
-    {registry && <>
-      <h3 className="studio-provider-group-title">Music generation</h3>
-      <div className="studio-provider-grid">
-        {musicProviders.map(provider => <article className="studio-provider-card" key={provider.id}>
-          <div className="studio-provider-card-top"><strong>{provider.name}</strong><span className={provider.usableNow ? "studio-provider-state ready" : "studio-provider-state"}>{statusLabel(provider)}</span></div>
-          <p>{provider.note}</p>
-          <div className="studio-provider-capabilities">{provider.capabilities.map(capability => <span key={capability}>{capability.replaceAll("_", " ")}</span>)}</div>
-        </article>)}
-      </div>
-      <h3 className="studio-provider-group-title">Voice and audio production</h3>
-      <div className="studio-provider-grid">
-        {audioProviders.map(provider => <article className="studio-provider-card" key={provider.id}>
-          <div className="studio-provider-card-top"><strong>{provider.name}</strong><span className={provider.usableNow ? "studio-provider-state ready" : "studio-provider-state"}>{statusLabel(provider)}</span></div>
-          <p>{provider.note}</p>
-          <div className="studio-provider-capabilities">{provider.capabilities.map(capability => <span key={capability}>{capability.replaceAll("_", " ")}</span>)}</div>
-        </article>)}
-      </div>
-      <p className="studio-provider-footnote">Last checked {new Date(registry.generatedAt).toLocaleString()}. A detected API key is not proof that a provider's generation workflow is integrated.</p>
-    </>}
-  </section>
-}
+import { useEffect,useState,type FormEvent } from "react"
+import { supabase } from "../lib/supabase"
+type Provider={id:string;name:string;category:"music_generation"|"voice_audio";integration:"bridge_required"|"adapter_pending"|"voice_ready"|"generation_ready";configured:boolean;usableNow:boolean;capabilities:string[];note:string}
+type Registry={ok:boolean;generatedAt:string;providers:Provider[]}
+export default function AIProducerHub(){const [registry,setRegistry]=useState<Registry|null>(null);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [prompt,setPrompt]=useState("");const [approved,setApproved]=useState(false);const [busy,setBusy]=useState(false);const [job,setJob]=useState<{id:string;status:string;url?:string}|null>(null);const [jobError,setJobError]=useState("");const [checking,setChecking]=useState(false)
+useEffect(()=>{let active=true;fetch("/api/studio/providers",{headers:{Accept:"application/json"}}).then(async r=>{const b=await r.json().catch(()=>({}));if(!r.ok||!b.ok)throw new Error(b.error||"Provider status unavailable.");return b as Registry}).then(v=>{if(active)setRegistry(v)}).catch(e=>{if(active)setError(e instanceof Error?e.message:"Provider status unavailable.")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[])
+const getToken=async()=>{if(!supabase)throw new Error("Sign in to generate music.");const {data}=await supabase.auth.getSession();if(!data.session?.access_token)throw new Error("Sign in to generate music.");return data.session.access_token}
+const generate=async(e:FormEvent)=>{e.preventDefault();if(busy)return;setBusy(true);setJobError("");setJob(null);try{if(!approved)throw new Error("Approve the request before generation.");const token=await getToken();const r=await fetch("/api/studio/generate",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({provider:"stability_audio",prompt:prompt.trim(),confirmed:approved})});const b=await r.json().catch(()=>({}));if(!r.ok||!b.ok)throw new Error(b.error||"Generation could not be submitted.");setJob({id:b.jobId,status:"Submitted · waiting for Stable Audio"})}catch(e){setJobError(e instanceof Error?e.message:"Generation failed.")}finally{setBusy(false)}}
+const check=async()=>{if(!job||checking)return;setChecking(true);setJobError("");try{const token=await getToken();const r=await fetch("/api/studio/generate-status?id="+encodeURIComponent(job.id),{headers:{Authorization:"Bearer "+token}});if(r.status===202){setJob({...job,status:"Still processing at Stable Audio"});return}if(!r.ok){const b=await r.json().catch(()=>({}));throw new Error(b.error||"Could not retrieve audio.")}const blob=await r.blob();if(!blob.type.startsWith("audio/"))throw new Error("Unexpected audio format.");if(job.url)URL.revokeObjectURL(job.url);setJob({...job,status:"Generation complete",url:URL.createObjectURL(blob)})}catch(e){setJobError(e instanceof Error?e.message:"Could not check generation.")}finally{setChecking(false)}}
+const label=(p:Provider)=>p.usableNow?"Available now":p.integration==="generation_ready"?(p.configured?"Adapter ready · key detected":"Adapter ready · key missing"):p.integration==="bridge_required"?"KUS AI connection required":p.configured?"Key detected · adapter pending":"Not connected"
+const music=registry?.providers.filter(p=>p.category==="music_generation")||[];const audio=registry?.providers.filter(p=>p.category==="voice_audio")||[]
+return <section className="studio-panel studio-ai-producer"><div className="studio-section-heading"><div><span className="hero-tag">MULTI-PROVIDER ENGINE</span><h2>AI Producer · Provider control</h2><p>One production workspace, multiple authorised generation engines.</p></div><span className="studio-provider-count">{registry?music.length+audio.length+" providers":"Live status"}</span></div>
+<div className="studio-ai-notice"><strong>One project. Different engines.</strong><span>Stable Audio now has a real generation workflow. Other providers remain pending until their adapters and authorised bridges are implemented.</span></div>
+<div className="studio-generation-panel"><h3>Generate a track · Stable Audio 3.0</h3><p>Describe the genre, instruments, mood and production direction.</p><form className="studio-generation-form" onSubmit={generate}><textarea value={prompt} onChange={e=>setPrompt(e.target.value)} maxLength={10000} rows={4} placeholder="Describe the music you want to create…" required/><label className="studio-generation-approval"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/> I approve submitting this request. It may consume Stable Audio credits.</label><button disabled={busy||!prompt.trim()||!approved}>{busy?"Submitting…":"Generate with Stable Audio"}</button></form>{job&&<div className="studio-generation-job"><div><strong>{job.status}</strong><small>Job ID: {job.id}</small></div>{!job.url&&<button type="button" onClick={()=>void check()} disabled={checking}>{checking?"Checking…":"Check result"}</button>}{job.url&&<audio className="studio-audio-output" controls src={job.url}/>}</div>}{jobError&&<p className="studio-error" role="alert">{jobError}</p>}<p className="studio-provider-footnote">Generation requires explicit approval. Job reference is held in this open workspace session; leaving the page loses the reference.</p></div>
+{loading&&<p className="studio-empty">Checking provider configuration…</p>}{error&&<p className="studio-error" role="alert">{error}</p>}{registry&&<><h3 className="studio-provider-group-title">Music generation</h3><div className="studio-provider-grid">{music.map(p=><article className="studio-provider-card" key={p.id}><div className="studio-provider-card-top"><strong>{p.name}</strong><span className={p.usableNow?"studio-provider-state ready":"studio-provider-state"}>{label(p)}</span></div><p>{p.note}</p><div className="studio-provider-capabilities">{p.capabilities.map(c=><span key={c}>{c.replaceAll("_"," ")}</span>)}</div></article>)}</div><h3 className="studio-provider-group-title">Voice and audio production</h3><div className="studio-provider-grid">{audio.map(p=><article className="studio-provider-card" key={p.id}><div className="studio-provider-card-top"><strong>{p.name}</strong><span className={p.usableNow?"studio-provider-state ready":"studio-provider-state"}>{label(p)}</span></div><p>{p.note}</p><div className="studio-provider-capabilities">{p.capabilities.map(c=><span key={c}>{c.replaceAll("_"," ")}</span>)}</div></article>)}</div><p className="studio-provider-footnote">Last checked {new Date(registry.generatedAt).toLocaleString()}.</p></>}</section>}

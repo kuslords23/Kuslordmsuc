@@ -1,16 +1,18 @@
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
-
-const api = readFileSync(new URL("../api/studio/providers.ts", import.meta.url), "utf8")
-const ui = readFileSync(new URL("../src/components/AIProducerHub.tsx", import.meta.url), "utf8")
-const studio = readFileSync(new URL("../src/components/Studio.tsx", import.meta.url), "utf8")
-
-for (const id of ["suno", "stability_audio", "replicate", "fal", "elevenlabs"]) assert.ok(api.includes('id: "' + id + '"'), "registry contains " + id)
+import {readFileSync} from "node:fs"
+const api=readFileSync(new URL("../api/studio/providers.ts",import.meta.url),"utf8")
+const gen=readFileSync(new URL("../api/studio/generate.ts",import.meta.url),"utf8")
+const status=readFileSync(new URL("../api/studio/generate-status.ts",import.meta.url),"utf8")
+const ui=readFileSync(new URL("../src/components/AIProducerHub.tsx",import.meta.url),"utf8")
+const studio=readFileSync(new URL("../src/components/Studio.tsx",import.meta.url),"utf8")
+for(const id of ["suno","stability_audio","replicate","fal","elevenlabs"])assert.ok(api.includes('id: "'+id+'"'),"registry contains "+id)
 assert.ok(api.includes("secretsStayServerSide: true"))
 assert.ok(api.includes("generationRequiresExplicitApproval: true"))
-assert.ok(api.includes("usableNow: false"), "music adapters are not falsely marked ready")
-assert.ok(ui.includes("/api/studio/providers"))
-assert.ok(ui.includes("Key detected · adapter pending"))
+assert.ok(gen.includes("req.body?.confirmed!==true")||gen.includes("req.body?.confirmed !== true"))
+assert.ok(gen.includes("/v2beta/audio/stable-audio/text-to-audio"))
+assert.ok(status.includes("/v2beta/audio/results/"))
+assert.ok(gen.includes("async function user")&&status.includes("async function user"))
+assert.ok(ui.includes("/api/studio/generate")&&ui.includes("/api/studio/generate-status"))
+assert.ok(ui.includes("I approve submitting this request"))
 assert.ok(studio.includes("AIProducerHub"))
-assert.ok(studio.includes('"producer"'))
-console.log("Studio provider registry checks passed.")
+console.log("Studio provider and Stable Audio adapter checks passed.")

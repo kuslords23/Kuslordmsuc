@@ -34,11 +34,11 @@ export default function handler(req: Req, res: Res) {
       id: "stability_audio",
       name: "Stability AI · Stable Audio",
       category: "music_generation",
-      integration: "adapter_pending",
+      integration: "generation_ready",
       configured: has("STABILITY_API_KEY"),
       usableNow: false,
-      capabilities: ["text_to_audio", "audio_variation_when_supported_by_model"],
-      note: "API key presence is checked, but a generation adapter and model-specific request validation are still required."
+      capabilities: ["text_to_audio", "asynchronous_generation", "audio_result_retrieval"],
+      note: has("STABILITY_API_KEY") ? "Text-to-audio submission and result retrieval are implemented; the server-side key is detected but has not been live-validated." : "Generation adapter is implemented. Add STABILITY_API_KEY to the Kus Music server environment to activate it."
     },
     {
       id: "replicate",
