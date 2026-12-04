@@ -87,9 +87,10 @@ export default async function handler(req:Req,res:Res){
     const [spotify,apple,videos,telegram]=await Promise.all([
       spotifySearch(term).catch(()=>({tracks:[],artists:[]})),
       appleSearch(term).catch(()=>({tracks:[],artists:[]})),
-      youtubeSearch(term+" official music video").catch(()=>[])
+      youtubeSearch(term+" official music video").catch(()=>[]),
+      telegramSearch(term).catch(()=>[])
     ])
-    return{tracks:[...spotify.tracks,...apple.tracks],artists:[...spotify.artists,...apple.artists],videos}
+    return{tracks:[...spotify.tracks,...apple.tracks],artists:[...spotify.artists,...apple.artists],videos,telegram}
   }))
   const unique=(items:any[])=>Array.from(new Map(items.map(item=>[item.id,item])).values())
   const tracks=unique(results.flatMap(r=>r.tracks)).slice(0,24),videos=unique(results.flatMap(r=>r.videos)).slice(0,18),artists=unique(results.flatMap(r=>r.artists)).slice(0,24),telegram=unique(results.flatMap(r=>r.telegram)).slice(0,24)
