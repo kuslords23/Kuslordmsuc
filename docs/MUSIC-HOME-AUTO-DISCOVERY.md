@@ -36,3 +36,10 @@ Also ensure `SUPABASE_URL` is configured server-side, or rely on the existing `V
 - Spotify, Apple Music and YouTube items open through the official provider embed. No protected audio is scraped, downloaded or rehosted.
 - Provider-sourced artist profiles are discovery cards/details, not verified KUS creator accounts.
 - The home feed refreshes on entry and is cache-backed. This implementation does not run a separate scheduled crawler while nobody is using the app.
+
+
+## Supabase background refresh
+
+The shared production Supabase scheduler calls `GET /api/music/discover` every six hours using `pg_cron` and `pg_net`. This warms the existing six-hour edge cache and refreshes provider-sourced discovery tracks, videos and artist metadata while nobody is actively using the app. Spotify and YouTube are used when their server-side credentials are configured; Apple Music remains optional.
+
+Personalized ranking in `HomeDiscovery` is still computed in the browser from the current viewer's recent listening history and the returned discovery feed. It is deliberately not generated as a shared scheduled recommendation list, because a global job cannot see each viewer's private local history. KUS catalogue picks continue to use that viewer's listening signals and the live SCN audio inventory.
