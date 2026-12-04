@@ -8,6 +8,14 @@ type DiscoveredArtist = { id:string; name:string; artwork:string; embedUrl:strin
 let spotifyCache:{token:string;expires:number}|null=null
 let appleCache:{token:string;expires:number}|null=null
 const b64=(value:string|Buffer)=>Buffer.from(value).toString("base64url")
+const KUS_LIVE_ORIGIN = "https://kus-live.vercel.app"
+async function telegramSearch(term:string):Promise<DiscoveryTrack[]>{
+  const url=new URL("/api/music/telegram",KUS_LIVE_ORIGIN);url.searchParams.set("q",term)
+  const response=await fetch(url.toString(),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(18000),cache:"no-store"})
+  if(!response.ok)return[]
+  const data=await response.json() as any
+  return(data.items||[]).flatMap((item:any)=>item?.openUrl?[{id:"telegram:"+item.providerId,title:item.title||"Telegram audio",artist:item.artist||"Telegram channel",artwork:item.artwork||"",embedUrl:"",openUrl:item.openUrl,provider:"Telegram",providerId:item.providerId||item.id,kind:"track" as const,publishedAt:item.publishedAt||undefined}]:[])
+}
 
 async function spotifyToken():Promise<string|null>{
   const id=process.env.SPOTIFY_CLIENT_ID?.trim(),secret=process.env.SPOTIFY_CLIENT_SECRET?.trim()
@@ -76,7 +84,7 @@ export default async function handler(req:Req,res:Res){
   if(req.method!=="GET")return res.status(405).json({ok:false,error:"Method not allowed"})
   const terms=["Ghanaian Afrobeats new music","African Afrobeats Amapiano new music","international new music hits"]
   const results=await Promise.all(terms.map(async term=>{
-    const [spotify,apple,videos]=await Promise.all([
+    const [spotify,apple,videos,telegram]=await Promise.all([
       spotifySearch(term).catch(()=>({tracks:[],artists:[]})),
       appleSearch(term).catch(()=>({tracks:[],artists:[]})),
       youtubeSearch(term+" official music video").catch(()=>[])
@@ -84,9 +92,9 @@ export default async function handler(req:Req,res:Res){
     return{tracks:[...spotify.tracks,...apple.tracks],artists:[...spotify.artists,...apple.artists],videos}
   }))
   const unique=(items:any[])=>Array.from(new Map(items.map(item=>[item.id,item])).values())
-  const tracks=unique(results.flatMap(r=>r.tracks)).slice(0,24),videos=unique(results.flatMap(r=>r.videos)).slice(0,18),artists=unique(results.flatMap(r=>r.artists)).slice(0,24)
+  const tracks=unique(results.flatMap(r=>r.tracks)).slice(0,24),videos=unique(results.flatMap(r=>r.videos)).slice(0,18),artists=unique(results.flatMap(r=>r.artists)).slice(0,24),telegram=unique(results.flatMap(r=>r.telegram)).slice(0,24)
   const profilesPersisted=await persistArtists(artists).catch(()=>false)
   const storedArtists=profilesPersisted?await loadPersistedArtists().catch(()=>[]):[]
   const artistProfiles=storedArtists.length?storedArtists:artists
-  return res.status(200).json({ok:true,tracks,videos,artists:artistProfiles,profilesPersisted,generatedAt:new Date().toISOString(),regions:["Ghana","Africa","International"]})
+  return res.status(200).json({ok:true,tracks,videos,telegram,artists:artistProfiles,profilesPersisted,generatedAt:new Date().toISOString(),regions:["Ghana","Africa","International"]})
 }
