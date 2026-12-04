@@ -12,7 +12,24 @@ type Props = { tracks:Track[]; history:MusicHistoryEntry[]; onPlayTrack:(track:T
 function cardItem(item:DiscoveredTrack):ExternalPlaybackItem{return{id:item.id,title:item.title,artist:item.artist,coverUrl:item.artwork,embedUrl:item.embedUrl,openUrl:item.openUrl,platform:item.provider,kind:"track"}}
 export default function HomeDiscovery({tracks,history,onPlayTrack,onOpenExternal}:Props){
  const [feed,setFeed]=useState<Feed|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[selectedArtist,setSelectedArtist]=useState<DiscoveredArtist|null>(null)
- useEffect(()=>{let active=true;fetch("/api/music/discover").then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error||"Discovery is unavailable");return d as Feed}).then(d=>{if(active)setFeed(d)}).catch(e=>{if(active)setError(e instanceof Error?e.message:"Discovery is unavailable")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[])
+ useEffect(()=>{
+  let active=true,lastRefreshAt=0,lastRefreshSlot=-1
+  const refresh=()=>{
+   const now=Date.now(),slot=Math.floor(now/21600000)
+   if(lastRefreshAt&&slot===lastRefreshSlot&&now-lastRefreshAt<15*60*1000)return
+   lastRefreshAt=now;lastRefreshSlot=slot
+   fetch(`/api/music/discover?refresh_slot=${slot}`,{cache:"no-store"})
+    .then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error||"Discovery is unavailable");return d as Feed})
+    .then(d=>{if(active){setFeed(d);setError("")}})
+    .catch(e=>{if(active)setError(e instanceof Error?e.message:"Discovery is unavailable")})
+    .finally(()=>{if(active)setLoading(false)})
+  }
+  const onVisibility=()=>{if(document.visibilityState==="visible")refresh()}
+  refresh()
+  window.addEventListener("focus",refresh)
+  document.addEventListener("visibilitychange",onVisibility)
+  return()=>{active=false;window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",onVisibility)}
+ },[])
  const preference=useMemo(()=>{const recent=history.slice(0,12).flatMap(entry=>entry.source==="kus"&&entry.track?[entry.track.artist,entry.track.genre||""]:entry.external?[entry.external.artist,entry.external.title]:[]).join(" ").toLowerCase();return recent},[history])
  const recommended=useMemo(()=>{if(!feed)return[];const scored=feed.tracks.filter(item=>item.embedUrl&&item.openUrl).map(item=>{const hay=(item.title+" "+item.artist).toLowerCase();let score=0;if(preference){for(const token of preference.split(/\s+/).filter(word=>word.length>3))if(hay.includes(token))score+=2}if(/ghana|afro|afrobeats|amapiano/i.test(item.artist+" "+item.title))score+=1;return{item,score}});return scored.sort((a,b)=>b.score-a.score).map(x=>x.item)},[feed,preference])
  const localPicks=useMemo(()=>{const recentGenre=history.find(entry=>entry.source==="kus"&&entry.track?.genre)?.track?.genre;return recentGenre?tracks.filter(track=>track.genre?.toLowerCase()===recentGenre.toLowerCase()).slice(0,8):[...tracks].sort((a,b)=>Number(b.likes||0)-Number(a.likes||0)).slice(0,8)},[tracks,history])
