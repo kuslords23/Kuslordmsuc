@@ -56,7 +56,7 @@ export default function RoyalCompanion({ activeTab, currentTrack }: Props) {
         const session = await supabase.auth.getSession()
         const token = session.data.session?.access_token
         if (session.error || !token) return
-        const base = (import.meta.env.VITE_ROYAL_API_URL || API_FALLBACK).replace(/\\/$/, "")
+        const base = (import.meta.env.VITE_ROYAL_API_URL || API_FALLBACK).replace(/\/$/, "")
         const response = await fetch(base + "/api/royal/residents", {
           method: "GET",
           headers: { "x-supabase-auth": token, Accept: "application/json" },
