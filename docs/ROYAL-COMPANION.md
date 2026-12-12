@@ -18,6 +18,8 @@ The KUS AI Vercel project must include the exact Music production origin in `ROY
 3. KUS AI validates the token and resolves the server-owned Music profile.
 4. Royal handles conversation; research/objective-shaped requests enter KUS Core through the existing canonical route.
 5. Guardian continues to authorize consequential actions. A profile or UI does not grant permission.
+6. The Royal panel loads the canonical resident directory. Users can select any resident; the selected resident ID is sent with the Music companion request, and the conversation is namespaced per resident.
+7. Cross-app resident memory remains off by default and can only be enabled with the explicit Music UI consent toggle.
 6. The assistant renders the actual Royal response. Failed auth, missing configuration and provider errors are shown rather than replaced with a fabricated response.
 
 ## What remains local
