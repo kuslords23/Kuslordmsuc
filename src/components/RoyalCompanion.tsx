@@ -6,6 +6,7 @@ type TrackContext = { title: string; artist: string; album?: string } | null
 type Turn = { role: "user" | "assistant"; content: string }
 type Props = { activeTab: string; currentTrack: TrackContext }
 type RoyalMeta = { model?: string; provider?: string; mode?: string; usage?: unknown; latencyMs?: number }
+type ResidentCard = { id: string; name: string; tagline: string };
 
 const API_FALLBACK = "https://kus-ai-app.vercel.app"
 
@@ -28,6 +29,9 @@ export default function RoyalCompanion({ activeTab, currentTrack }: Props) {
   const [error, setError] = useState("")
   const [meta, setMeta] = useState<RoyalMeta>({})
   const [showContext, setShowContext] = useState(false)
+  const [residentRoster, setResidentRoster] = useState<ResidentCard[]>([])
+  const [selectedResidentId, setSelectedResidentId] = useState("none")
+  const [shareResidentMemory, setShareResidentMemory] = useState(false)
   const [studioContext, setStudioContext] = useState("")
   const turnsEndRef = useRef<HTMLDivElement>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -43,6 +47,45 @@ export default function RoyalCompanion({ activeTab, currentTrack }: Props) {
   useEffect(() => {
     if (open) turnsEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" })
   }, [turns, streamingAnswer, open])
+
+  useEffect(() => {
+    if (!open || !supabase) return
+    let active = true
+    void (async () => {
+      try {
+        const session = await supabase.auth.getSession()
+        const token = session.data.session?.access_token
+        if (session.error || !token) return
+        const base = (import.meta.env.VITE_ROYAL_API_URL || API_FALLBACK).replace(/\\/$/, "")
+        const response = await fetch(base + "/api/royal/residents", {
+          method: "GET",
+          headers: { "x-supabase-auth": token, Accept: "application/json" },
+          cache: "no-store",
+        })
+        const payload = await response.json().catch(() => ({}))
+        if (active && response.ok) {
+          setResidentRoster(Array.isArray(payload.residents)
+            ? payload.residents.map((resident: { id?: unknown; name?: unknown; tagline?: unknown }) => ({
+                id: typeof resident.id === "string" ? resident.id : "",
+                name: typeof resident.name === "string" ? resident.name : "",
+                tagline: typeof resident.tagline === "string" ? resident.tagline : "",
+              })).filter((resident: ResidentCard) => resident.id && resident.name)
+            : [])
+        }
+      } catch {
+        if (active) setResidentRoster([])
+      }
+    })()
+    return () => { active = false }
+  }, [open])
+
+  useEffect(() => {
+    setTurns([])
+    turnsRef.current = []
+    setShareResidentMemory(false)
+    setError("")
+    setMeta({})
+  }, [selectedResidentId])
 
   const stop = useCallback(() => abortRef.current?.abort(), [])
 
@@ -79,7 +122,11 @@ export default function RoyalCompanion({ activeTab, currentTrack }: Props) {
         },
         body: JSON.stringify({
           companionId: "music",
-          conversationId: "kus-music-companion",
+          conversationId: "kus-music-companion:" + (selectedResidentId === "none" ? "royal" : selectedResidentId),
+          ...(selectedResidentId !== "none" ? {
+            residentId: selectedResidentId,
+            memorySharingEnabled: shareResidentMemory,
+          } : {}),
           prompt: [
             "The user is inside Kus-Lords Music.",
             "Current app section: " + activeTab + ".",
@@ -89,7 +136,7 @@ export default function RoyalCompanion({ activeTab, currentTrack }: Props) {
             "User message: " + text,
           ].join("\n"),
           history,
-          mode: "royal",
+          mode: selectedResidentId === "none" ? "royal" : "resident",
         }),
         signal: controller.signal,
       })
@@ -172,7 +219,7 @@ export default function RoyalCompanion({ activeTab, currentTrack }: Props) {
         setStreamingAnswer("")
       }
     }
-  }, [prompt, busy, activeTab, currentTrack, studioContext])
+  }, [prompt, busy, activeTab, currentTrack, studioContext, selectedResidentId, shareResidentMemory])
 
   const clearConversation = () => {
     if (busy) return
@@ -200,7 +247,18 @@ export default function RoyalCompanion({ activeTab, currentTrack }: Props) {
               <button type="button" onClick={() => setOpen(false)} aria-label="Close Royal" title="Close">×</button>
             </div>
           </header>
-          <div className="royal-status"><span className="royal-status-dot" /> Shared Royal intelligence · OpenRouter routing · KUS Core</div>
+          <div className="royal-status"><span className="royal-status-dot" /> Shared Royal intelligence · Gemini 3.5 Flash · KUS Core</div>
+          <div className="royal-resident-bar" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, padding: "9px 16px", borderBottom: "1px solid var(--royal-border, rgba(255,255,255,.08))" }}>
+            <label htmlFor="music-royal-resident" style={{ fontSize: 12 }}>Talk to</label>
+            <select id="music-royal-resident" value={selectedResidentId} disabled={busy} onChange={(event) => setSelectedResidentId(event.target.value)} style={{ maxWidth: "100%", padding: "6px 9px", borderRadius: 8, background: "var(--royal-panel, transparent)", color: "inherit", border: "1px solid var(--royal-border, rgba(255,255,255,.16))" }}>
+              <option value="none">Royal (default)</option>
+              {residentRoster.map((resident) => <option key={resident.id} value={resident.id}>{resident.name} · {resident.tagline}</option>)}
+            </select>
+            {selectedResidentId !== "none" && <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11 }}>
+              <input type="checkbox" checked={shareResidentMemory} onChange={(event) => setShareResidentMemory(event.target.checked)} disabled={busy} />
+              Allow this resident to use and save shared KUS memory
+            </label>}
+          </div>
           {showContext && (
             <aside className="royal-context-panel">
               <strong>Music context</strong>
