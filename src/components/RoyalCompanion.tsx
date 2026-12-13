@@ -109,7 +109,7 @@ export default function RoyalCompanion({ activeTab, currentTrack }: Props) {
       const token = session.data.session?.access_token
       if (session.error || !token) throw new Error("Sign in to speak with Royal.")
 
-      const base = (import.meta.env.VITE_ROYAL_API_URL || API_FALLBACK).replace(/\/$/, "")
+      const base = window.location.origin
       const controller = new AbortController()
       abortRef.current = controller
       let streamed = ""
