@@ -248,7 +248,7 @@ export default function RoyalCompanion({ activeTab, currentTrack }: Props) {
               <button type="button" onClick={() => setOpen(false)} aria-label="Close Royal" title="Close">×</button>
             </div>
           </header>
-          <div className="royal-status"><span className="royal-status-dot" /> Shared Royal intelligence · Gemini 3.5 Flash · KUS Core</div>
+          <div className="royal-status"><span className="royal-status-dot" /> Shared Royal intelligence · Gemini 3.5 Flash-Lite · KUS Core</div>
           <div className="royal-resident-bar" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, padding: "9px 16px", borderBottom: "1px solid var(--royal-border, rgba(255,255,255,.08))" }}>
             <label htmlFor="music-royal-resident" style={{ fontSize: 12 }}>Talk to</label>
             <select id="music-royal-resident" value={selectedResidentId} disabled={busy} onChange={(event) => setSelectedResidentId(event.target.value)} style={{ maxWidth: "100%", padding: "6px 9px", borderRadius: 8, background: "var(--royal-panel, transparent)", color: "inherit", border: "1px solid var(--royal-border, rgba(255,255,255,.16))" }}>
