@@ -4,12 +4,9 @@ KUS Music remains an independent product and owns its music player, track librar
 
 ## Configuration
 
-Set in the Music Vercel project:
+Music browser code uses same-origin `/api/royal/companion` and `/api/royal/residents` requests. Vercel rewrites these routes to `https://ai.kus-app.com`; Vite uses the same target during local development. No `VITE_ROYAL_API_URL` browser variable or direct cross-origin browser request is required.
 
-- `VITE_ROYAL_API_URL=https://kus-ai-app.vercel.app`
-- Existing `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` must point to the shared Kus-Lords Supabase project.
-
-The KUS AI Vercel project must include the exact Music production origin in `ROYAL_COMPANION_ALLOWED_ORIGINS`.
+Existing `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` must point to the shared Kus-Lords Supabase project.
 
 ## Request lifecycle
 
@@ -20,7 +17,7 @@ The KUS AI Vercel project must include the exact Music production origin in `ROY
 5. Guardian continues to authorize consequential actions. A profile or UI does not grant permission.
 6. The Royal panel loads the canonical resident directory. Users can select any resident; the selected resident ID is sent with the Music companion request, and the conversation is namespaced per resident.
 7. Cross-app resident memory remains off by default and can only be enabled with the explicit Music UI consent toggle.
-6. The assistant renders the actual Royal response. Failed auth, missing configuration and provider errors are shown rather than replaced with a fabricated response.
+8. The assistant renders the actual Royal response. Failed auth, missing configuration and provider errors are shown rather than replaced with a fabricated response.
 
 ## What remains local
 
