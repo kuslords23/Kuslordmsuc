@@ -8,7 +8,7 @@ type Props = { activeTab: string; currentTrack: TrackContext }
 type RoyalMeta = { model?: string; provider?: string; mode?: string; usage?: unknown; latencyMs?: number }
 type ResidentCard = { id: string; name: string; tagline: string };
 
-const API_FALLBACK = "https://kus-ai-app.vercel.app"
+const API_FALLBACK = "https://ai.kus-app.com"
 
 function readMeta(value: Record<string, unknown>): RoyalMeta {
   return {
