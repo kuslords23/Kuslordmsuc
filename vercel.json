@@ -5,6 +5,10 @@
   "framework": "vite",
   "rewrites": [
     {
+      "source": "/api/royal/:path*",
+      "destination": "https://ai.kus-app.com/api/royal/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
