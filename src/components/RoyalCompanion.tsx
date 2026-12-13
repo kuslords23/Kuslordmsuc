@@ -8,7 +8,6 @@ type Props = { activeTab: string; currentTrack: TrackContext }
 type RoyalMeta = { model?: string; provider?: string; mode?: string; usage?: unknown; latencyMs?: number }
 type ResidentCard = { id: string; name: string; tagline: string };
 
-const API_FALLBACK = "https://ai.kus-app.com"
 
 function readMeta(value: Record<string, unknown>): RoyalMeta {
   return {
@@ -56,9 +55,10 @@ export default function RoyalCompanion({ activeTab, currentTrack }: Props) {
         const session = await supabase.auth.getSession()
         const token = session.data.session?.access_token
         if (session.error || !token) return
-        const base = (import.meta.env.VITE_ROYAL_API_URL || API_FALLBACK).replace(/\/$/, "")
+        const base = window.location.origin
         const response = await fetch(base + "/api/royal/residents", {
           method: "GET",
+          credentials: "same-origin",
           headers: { "x-supabase-auth": token, Accept: "application/json" },
           cache: "no-store",
         })
@@ -115,6 +115,7 @@ export default function RoyalCompanion({ activeTab, currentTrack }: Props) {
       let streamed = ""
       const response = await fetch(base + "/api/royal/companion", {
         method: "POST",
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
           "x-supabase-auth": token,
