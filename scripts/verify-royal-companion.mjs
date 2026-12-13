@@ -2,12 +2,16 @@ import fs from "node:fs";
 
 const royal = fs.readFileSync("src/components/RoyalCompanion.tsx", "utf8");
 const studio = fs.readFileSync("src/components/Studio.tsx", "utf8");
-const env = fs.readFileSync(".env.example", "utf8");
+const vercel = fs.readFileSync("vercel.json", "utf8");
+const vite = fs.readFileSync("vite.config.ts", "utf8");
 const checks = [
   ["Music Royal companion calls the shared Royal gateway", royal.includes("/api/royal/companion")],
   ["Music uses the server-owned music companion profile", royal.includes('companionId: "music"')],
   ["Music sends the current Supabase access token", royal.includes("x-supabase-auth") && royal.includes("supabase.auth.getSession()")],
-  ["Music Royal API base URL is configurable", royal.includes("VITE_ROYAL_API_URL") && env.includes("VITE_ROYAL_API_URL=")],
+  ["Music Royal requests use the same-origin application proxy", royal.includes("window.location.origin") && royal.includes('fetch(base + "/api/royal/companion"')],
+  ["Music resident requests use the same-origin application proxy", royal.includes('fetch(base + "/api/royal/residents"')],
+  ["Production routes Royal API traffic to the canonical KUS AI gateway", vercel.includes('"source": "/api/royal/:path*"') && vercel.includes("https://ai.kus-app.com/api/royal/:path*")],
+  ["Local development proxies Royal API traffic to the canonical gateway", vite.includes("'/api/royal'") && vite.includes("https://ai.kus-app.com")],
   ["Music Studio opens the shared Royal companion interface", studio.includes("kus-open-royal") && studio.includes("Open Royal companion")],
   ["Music no longer calls its former standalone assistant endpoint", !studio.includes("/api/studio/assistant")],
   ["Music loads the authenticated canonical resident directory", royal.includes("/api/royal/residents") && royal.includes("x-supabase-auth")],
