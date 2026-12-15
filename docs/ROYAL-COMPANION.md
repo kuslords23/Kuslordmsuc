@@ -27,3 +27,6 @@ Existing `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` must point to the shar
 - Direct media-generation/TTS capabilities exposed by the KUS AI media gateway remain separate from the conversational assistant.
 
 No service-role key, provider key or KUS AI server secret belongs in the Vite/browser environment.
+
+
+Resident turns now dispatch through `POST /api/royal/residents` with `applicationId: "kus-music"`. Default Royal turns continue through the Music companion profile. This makes resident/app profile registration use the canonical KUS Core path while preserving the explicit resident-memory sharing toggle.

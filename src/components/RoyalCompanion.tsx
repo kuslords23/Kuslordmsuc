@@ -113,7 +113,8 @@ export default function RoyalCompanion({ activeTab, currentTrack }: Props) {
       const controller = new AbortController()
       abortRef.current = controller
       let streamed = ""
-      const response = await fetch(base + "/api/royal/companion", {
+      const residentDispatch = selectedResidentId !== "none"
+      const response = await fetch(base + (residentDispatch ? "/api/royal/residents" : "/api/royal/companion"), {
         method: "POST",
         credentials: "same-origin",
         headers: {
@@ -122,11 +123,12 @@ export default function RoyalCompanion({ activeTab, currentTrack }: Props) {
           "Accept": "text/event-stream, application/json",
         },
         body: JSON.stringify({
-          companionId: "music",
+          ...(residentDispatch ? { applicationId: "kus-music" } : { companionId: "music" }),
           conversationId: "kus-music-companion:" + (selectedResidentId === "none" ? "royal" : selectedResidentId),
-          ...(selectedResidentId !== "none" ? {
+          ...(residentDispatch ? {
             residentId: selectedResidentId,
             memorySharingEnabled: shareResidentMemory,
+            taskContext: JSON.stringify({ application: "KUS Music", activeTab, currentTrack, studioContext }),
           } : {}),
           prompt: [
             "The user is inside Kus-Lords Music.",
@@ -137,7 +139,7 @@ export default function RoyalCompanion({ activeTab, currentTrack }: Props) {
             "User message: " + text,
           ].join("\n"),
           history,
-          mode: selectedResidentId === "none" ? "royal" : "resident",
+          ...(residentDispatch ? {} : { mode: "royal" }),
         }),
         signal: controller.signal,
       })
