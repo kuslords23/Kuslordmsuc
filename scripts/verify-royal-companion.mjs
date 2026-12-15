@@ -8,7 +8,7 @@ const checks = [
   ["Music Royal companion calls the shared Royal gateway", royal.includes("/api/royal/companion")],
   ["Music uses the server-owned music companion profile", royal.includes('companionId: "music"')],
   ["Music sends the current Supabase access token", royal.includes("x-supabase-auth") && royal.includes("supabase.auth.getSession()")],
-  ["Music Royal requests use the same-origin application proxy", royal.includes("window.location.origin") && royal.includes('fetch(base + "/api/royal/companion"')],
+  ["Music Royal requests use the same-origin application proxy", royal.includes("window.location.origin") && royal.includes('fetch(base + (residentDispatch ? "/api/royal/residents" : "/api/royal/companion")')],
   ["Music resident requests use the same-origin application proxy", royal.includes('fetch(base + "/api/royal/residents"')],
   ["Production routes Royal API traffic to the canonical KUS AI gateway", vercel.includes('"source": "/api/royal/:path*"') && vercel.includes("https://ai.kus-app.com/api/royal/:path*")],
   ["Local development proxies Royal API traffic to the canonical gateway", vite.includes("'/api/royal'") && vite.includes("https://ai.kus-app.com")],
